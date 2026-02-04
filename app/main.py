@@ -52,15 +52,14 @@ def main():
     # TODO: Uncomment the following line to pass the first stage
     if chat.choices[0].message.tool_calls:
         tool_call = chat.choices[0].message.tool_calls[0]
-    if tool_call.function.name == "Read":
-        args_dict = json.loads(tool_call.function.arguments)
-        file_path = args_dict.get("file_path")
-        with open(file_path, "r") as f:
-            file_contents = f.read()
-        print(file_contents)
-    else:
-        print(chat.choices[0].message.content)
-
+        if tool_call.function.name == "Read":
+            args_dict = json.loads(tool_call.function.arguments)
+            file_path = args_dict.get("file_path")
+            with open(file_path, "r") as f:
+                file_contents = f.read()
+            print(file_contents)
+        else:
+            print(chat.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
