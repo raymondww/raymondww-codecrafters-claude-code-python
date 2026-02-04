@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -24,6 +25,9 @@ tool = {
     }
   }
 }
+def choice():
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -37,7 +41,7 @@ def main():
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
-        tools = [tool]
+        tools = [tool],
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -47,7 +51,16 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    if chat.choices[0].message.tool_calls:
+        tool_call = chat.choices[0].message.tool_calls[0]
+    if tool_call.function.name == "Read":
+        args_dict = json.loads(tool_call.function.arguments)
+        file_path = args_dict.get("file_path")
+        with open(file_path, "r") as f:
+            file_contents = f.read()
+        print(file_contents)
+    else:
+        print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
