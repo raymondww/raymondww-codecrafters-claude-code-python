@@ -58,8 +58,8 @@ def main():
             with open(file_path, "r") as f:
                 file_contents = f.read()
             print(file_contents)
-        else:
-            print(chat.choices[0].message.content)
+    else:
+        print(chat.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
