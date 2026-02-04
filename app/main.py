@@ -25,7 +25,6 @@ tool = {
     }
   }
 }
-def choice():
 
 
 def main():
