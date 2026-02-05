@@ -10,7 +10,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 tool = {
   "type": "function",
-  "function": {
+  "function":{
     "name": "Read",
     "description": "Read and return the contents of a file",
     "parameters": {
@@ -22,10 +22,25 @@ tool = {
         }
       },
       "required": ["file_path"]
+    },
+    "name": "Write",
+    "description": "Write content to a file",
+    "parameters": {
+      "type": "object",
+      "required": ["file_path", "content"],
+      "properties": {
+        "file_path": {
+          "type": "string",
+          "description": "The path of the file to write to"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content to write to the file"
+        }
+      }
     }
-  }
 }
-
+}
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -46,7 +61,8 @@ def main():
 
         if not chat.choices or len(chat.choices) == 0:
             raise RuntimeError("no choices in response")
-
+        
+        # This is the output message from the assistant
         assistant_message = chat.choices[0].message
         # Append latest assistant message
         messages.append(assistant_message)
@@ -65,6 +81,19 @@ def main():
                         "role": "tool",
                         "tool_call_id": tool_call.id,
                         "content": file_contents,
+                    }
+                    messages.append(tool_message)
+                elif tool_call.function.name == "Write":
+                    args_dict = json.loads(tool_call.function.arguments)
+                    file_path = args_dict.get("file_path")
+                    content = args_dict.get("content")
+                    with open(file_path, "w") as f:
+                        f.write(content)
+                    # Append tool result message to the messages array
+                    tool_message = {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": f"Wrote content to {file_path}",
                     }
                     messages.append(tool_message)
             # Continue the loop for next model turn
