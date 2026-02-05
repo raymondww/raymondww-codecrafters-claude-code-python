@@ -46,6 +46,23 @@ tool_ls = [
                 }
             }
         }
+    },
+    {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+            }
+        }
     }
 ]
 def main():
@@ -101,6 +118,19 @@ def main():
                         "role": "tool",
                         "tool_call_id": tool_call.id,
                         "content": f"Wrote content to {file_path}",
+                    }
+                    messages.append(tool_message)
+                elif tool_call.function.name == "Bash":
+                    import subprocess
+                    args_dict = json.loads(tool_call.function.arguments)
+                    command = args_dict.get("command")
+                    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+                    output = result.stdout + result.stderr
+                    # Append tool result message to the messages array
+                    tool_message = {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": output,
                     }
                     messages.append(tool_message)
             # Continue the loop for next model turn
