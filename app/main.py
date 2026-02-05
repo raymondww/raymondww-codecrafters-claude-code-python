@@ -10,7 +10,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 
 tool = {
   "type": "function",
-  "function":{
+  "function":[{
     "name": "Read",
     "description": "Read and return the contents of a file",
     "parameters": {
@@ -22,7 +22,8 @@ tool = {
         }
       },
       "required": ["file_path"]
-    },
+    }},
+    {
     "name": "Write",
     "description": "Write content to a file",
     "parameters": {
@@ -39,7 +40,7 @@ tool = {
         }
       }
     }
-}
+}]
 }
 def main():
     p = argparse.ArgumentParser()
