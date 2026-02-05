@@ -26,7 +26,6 @@ tool = {
   }
 }
 
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -36,30 +35,43 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools = [tool],
-    )
+    messages = [{"role": "user", "content": args.p}]
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    while True:
+        chat = client.chat.completions.create(
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=[tool],
+        )
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
 
-    # TODO: Uncomment the following line to pass the first stage
-    if chat.choices[0].message.tool_calls:
-        tool_call = chat.choices[0].message.tool_calls[0]
-        if tool_call.function.name == "Read":
-            args_dict = json.loads(tool_call.function.arguments)
-            file_path = args_dict.get("file_path")
-            with open(file_path, "r") as f:
-                file_contents = f.read()
-            print(file_contents)
-    else:
-        print(chat.choices[0].message.content)
+        assistant_message = chat.choices[0].message
+        # Append latest assistant message
+        messages.append(assistant_message)
+
+        tool_calls = getattr(assistant_message, "tool_calls", None)
+        # If LLM calls a tool, run it and append result as a tool message, else stop
+        if tool_calls:
+            for tool_call in tool_calls:
+                if tool_call.function.name == "Read":
+                    args_dict = json.loads(tool_call.function.arguments)
+                    file_path = args_dict.get("file_path")
+                    with open(file_path, "r") as f:
+                        file_contents = f.read()
+                    # Append tool result message to the messages array
+                    tool_message = {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": file_contents,
+                    }
+                    messages.append(tool_message)
+            # Continue the loop for next model turn
+        else:
+            # No tool calls: print and exit
+            print(assistant_message.content)
+            return
 
 if __name__ == "__main__":
     main()
